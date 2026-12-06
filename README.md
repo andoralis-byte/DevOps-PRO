@@ -1,24 +1,42 @@
-1. Зависимости из репозитория успешно скачаны
+# Итоги выполнения задания
 
-2. Файл .gitignore изучен, конфиденциальные данные допустимо сохранять в файле personal.auto.tfvars
+## 1. Загрузка зависимостей
 
-3. "result": "vQ7Lqch8vxne0kEj"
+Зависимости из репозитория успешно скачаны.
 
-4. Найденные ошибки исправлены:
+## 2. Файл `.gitignore`
 
-5. Исправленный код:
+Файл `.gitignore` изучен. Конфиденциальные данные допустимо сохранять
+в файле `personal.auto.tfvars` — он исключён из репозитория.
 
+## 3. Результат генерации
+
+```json
+"result": "vQ7Lqch8vxne0kEj"
+```
+
+## 4. Найденные и исправленные ошибки
+
+| Ошибка | Исправление |
+| --- | --- |
+| Пропущено имя образа в `resource "docker_image"` | Добавлен `nginx` |
+| Лишний символ `1` в имени ресурса `docker_container` | Убран |
+| В значении имени контейнера остался суффикс `_FAKE` | Убран |
+| В атрибуте `result` буква `Т` верхнего регистра | Заменена на нижний регистр |
+
+## 5. Исправленный код
+
+```hcl
 terraform {
   required_providers {
     docker = {
-      source  = "kreuzwerker/docker"
+      source = "kreuzwerker/docker"
     }
   }
-  required_version = "~>1.17.0" 
-
+  required_version = "~>1.17.0"
 }
-provider "docker" {}
 
+provider "docker" {}
 
 resource "random_password" "random_string" {
   length      = 16
@@ -28,37 +46,50 @@ resource "random_password" "random_string" {
   min_numeric = 1
 }
 
-resource "docker_image" "nginx" { # пропущен nginx 
+resource "docker_image" "nginx" {
   name         = "nginx:latest"
   keep_locally = true
 }
 
-resource "docker_container" "nginx" { # лишний символ "1" в nginx
+resource "docker_container" "nginx" {
   image = docker_image.nginx.image_id
-  name  = "example_${random_password.random_string.result}" # лишний _FAKE, в атрибуте result "Т" верхнего регистра 
+  name  = "example_\${random_password.random_string.result}"
 
   ports {
     internal = 80
     external = 9090
   }
 }
+```
 
-Вывод команды docker ps
+## 6. Проверка контейнера
 
+Вывод команды `docker ps`:
+
+```
 CONTAINER ID   IMAGE          COMMAND                  CREATED              STATUS              PORTS                  NAMES
 027a2274dfff   6a3df739b631   "/docker-entrypoint.…"   About a minute ago   Up About a minute   0.0.0.0:9090->80/tcp   example_vQ7Lqch8vxne0kEj
+```
 
-Вывод команды docker ps после перенаименования
+Вывод `docker ps` после перенаименования контейнера:
 
+```
 CONTAINER ID   IMAGE          COMMAND                  CREATED          STATUS         PORTS                  NAMES
 a32788528b6a   6a3df739b631   "/docker-entrypoint.…"   10 seconds ago   Up 9 seconds   0.0.0.0:9090->80/tcp   hello_world
+```
 
-Использования ключа -auto-approve может привести к некорректным изменениям в окружении или даже к удалению окружения, в виду отсутствия подтверждения пользователем применямых изменений.
+## 7. Ключ `-auto-approve`
 
-Использование ключа -auto-approve может быть полезно при автоматизации, при выолнения изменений без участия пользователя
+Использование ключа `-auto-approve` может привести к некорректным изменениям
+в окружении или даже к его удалению — ввиду отсутствия подтверждения
+пользователем применяемых изменений.
 
-7. Содержимое файла terraform.tfstate:
+При этом ключ полезен при автоматизации, когда изменения выполняются
+без участия пользователя.
 
+## 8. Содержимое файла `terraform.tfstate`
+
+```json
 {
   "version": 4,
   "terraform_version": "1.17.3",
@@ -68,7 +99,14 @@ a32788528b6a   6a3df739b631   "/docker-entrypoint.…"   10 seconds ago   Up 9 s
   "resources": [],
   "check_results": null
 }
+```
 
-8. nginx:latest не был удалён из-за параметра keep_locally = true
-keep_locally (Boolean) If true, then the Docker image won't be deleted on destroy operation. If this is false, it will delete the image from the docker local storage on destroy operation.
- 
+## 9. Образ nginx:latest
+
+Образ `nginx:latest` не был удалён из-за параметра `keep_locally = true`.
+
+По документации провайдера:
+
+> `keep_locally` (Boolean) — If true, then the Docker image won't be deleted
+> on destroy operation. If this is false, it will delete the image from the
+> docker local storage on destroy operation.
